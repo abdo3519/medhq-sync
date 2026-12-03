@@ -251,6 +251,9 @@ async function createVtodoFromRow(row, currentWeek) {
 }
 
 // ---------- weekly stats ----------
+const DEF_TARGET_TASKS = Number(process.env.WEEK_TARGET_TASKS) || 15;
+const DEF_TARGET_MIN = Number(process.env.WEEK_TARGET_MIN) || 600;
+
 async function upsertStats(rows, currentWeek) {
   const agg = {};
   for (const r of rows) {
@@ -261,15 +264,21 @@ async function upsertStats(rows, currentWeek) {
     agg[w].done += 1;
     agg[w].mins += r.time || 0;
   }
-  // existing stats rows
+  // existing stats rows (with their targets, so user edits survive)
   const existing = {};
   try {
     const data = await notionFetch(`https://api.notion.com/v1/databases/${STATS_DB}/query`, { method: "POST", body: JSON.stringify({ page_size: 100 }) });
     for (const page of data.results || []) {
       const wk = (page.properties?.["Week"]?.title || []).map(t => t.plain_text).join("").match(/\d+/);
-      if (wk) existing[Number(wk[0])] = page.id;
+      if (wk) existing[Number(wk[0])] = {
+        id: page.id,
+        tt: page.properties?.["Target tasks"]?.number,
+        tm: page.properties?.["Target min"]?.number,
+      };
     }
   } catch (e) { log.push(`Stats read warn: ${String(e).slice(0, 80)}`); }
+
+  const progress = (done, target) => Math.min(999, Math.round((100 * done) / Math.max(target, 1)));
 
   for (let w = 1; w <= currentWeek; w++) {
     if (actions >= MAX_ACTIONS) break;
@@ -277,7 +286,17 @@ async function upsertStats(rows, currentWeek) {
     const mins = (agg[w] || {}).mins || 0;
     const period = `${weekStart(w)} — ${weekEnd(w)}`;
     if (existing[w]) {
-      await patchPage({ id: existing[w] }, { "Tasks done": { number: done }, "Time (min)": { number: mins } });
+      const { id, tt, tm } = existing[w];
+      const targetTasks = tt == null ? DEF_TARGET_TASKS : tt;
+      const targetMin = tm == null ? DEF_TARGET_MIN : tm;
+      const props = {
+        "Tasks done": { number: done },
+        "Time (min)": { number: mins },
+        "Progress %": { number: progress(done, targetTasks) },
+      };
+      if (tt == null) props["Target tasks"] = { number: targetTasks };
+      if (tm == null) props["Target min"] = { number: targetMin };
+      await patchPage({ id }, props);
     } else {
       actions++;
       const page = await notionFetch("https://api.notion.com/v1/pages", {
@@ -287,10 +306,13 @@ async function upsertStats(rows, currentWeek) {
           "Period": { rich_text: [{ text: { content: period } }] },
           "Tasks done": { number: done },
           "Time (min)": { number: mins },
+          "Target tasks": { number: DEF_TARGET_TASKS },
+          "Target min": { number: DEF_TARGET_MIN },
+          "Progress %": { number: progress(done, DEF_TARGET_TASKS) },
         } }),
       });
-      existing[w] = page.id;
-      log.push(`Stats row created: Week ${w} (${period}) — ${done} done, ${mins} min`);
+      existing[w] = { id: page.id, tt: DEF_TARGET_TASKS, tm: DEF_TARGET_MIN };
+      log.push(`Stats row created: Week ${w} (${period}) — ${done}/${DEF_TARGET_TASKS} done, ${mins}/${DEF_TARGET_MIN} min`);
     }
   }
 }
