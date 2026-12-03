@@ -30,3 +30,4 @@ jobs:
           NC_BASE: ${{ secrets.NC_BASE }}
           NC_DAV_USER: ${{ secrets.NC_DAV_USER }}
           NOTION_DB: ${{ secrets.NOTION_DB }}
+          STATS_DB: ${{ secrets.STATS_DB }}
