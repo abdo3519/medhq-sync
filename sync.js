@@ -352,8 +352,8 @@ async function spawnWeekTasks(week, ncTasks) {
   const currentWeek = weekIndex(todayIso);
   try {
     // --- weekly reset check (Saturday rollover) ---
-    if (!state.week) state.week = currentWeek;
-    if (!state.lastSpawnedWeek) state.lastSpawnedWeek = currentWeek;
+    if (state.week == null) state.week = currentWeek;
+    if (state.lastSpawnedWeek == null) state.lastSpawnedWeek = currentWeek;
     if (currentWeek > state.lastSpawnedWeek) {
       const ncPre = await readNC();
       await spawnWeekTasks(currentWeek, ncPre);
