@@ -545,4 +545,22 @@ if (require.main === module) {
   });
 }
 
-module.exports = { weekIndex, addDays };
+module.exports = {
+  VERSION,
+  HttpError,
+  SUBJECTS,
+  PRIORITIES,
+  STATUSES,
+  cfg,
+  weekIndex,
+  addDays,
+  cairoToday,
+  readAll,
+  mapTask,
+  mapStat,
+  buildOverview,
+  createTask,
+  updateTask,
+  updateStat,
+  triggerSync,
+};

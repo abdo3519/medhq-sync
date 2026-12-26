@@ -5,7 +5,8 @@
   "description": "Local dashboard for the MedHQ Notion ↔ Tasks.org study planner",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "mcp": "node mcp-server.js"
   },
   "engines": {
     "node": ">=18"

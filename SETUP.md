@@ -105,6 +105,20 @@ cd medhq-ui && node server.js   # ➜ http://127.0.0.1:8787
 - Config file: `~/.config/opencode/medhq-ui.json` (chmod 600) with `notionToken`, `plannerDb`, `statsDb`, `week1Start`, optional `github { token, repo, workflow, ref }` and optional `nextcloud` fallback. Env vars (`NOTION_TOKEN`, `NOTION_DB`, `STATS_DB`, `GH_TOKEN`, `GH_REPO`, …) override it.
 - Binds to `127.0.0.1:8787` only; the browser never receives a token.
 - The UI writes to Notion only (tasks: name/status/time/subject/priority/due; stats: targets). The Actions engine mirrors those changes to Nextcloud within ~5 minutes, and the header **Sync now** button can dispatch a run immediately.
+- Optional MCP server: `node medhq-ui/mcp-server.js` speaks MCP over stdio, reuses the dashboard's handlers/validation and exposes `get_overview`, `list_tasks`, `create_task`, `update_task`, `set_week_targets` and `trigger_sync` (no delete tool). Generic client config:
+
+  ```json
+  {
+    "mcpServers": {
+      "medhq": {
+        "command": "node",
+        "args": ["/absolute/path/to/medhq-ui/mcp-server.js"]
+      }
+    }
+  }
+  ```
+
+  For OpenCode, register it under `mcp.servers` in `~/.config/opencode/opencode.json` (see [`medhq-ui/README.md`](medhq-ui/README.md#mcp-server)).
 - Details, API and security notes: [`medhq-ui/README.md`](medhq-ui/README.md).
 
 ## Manual run

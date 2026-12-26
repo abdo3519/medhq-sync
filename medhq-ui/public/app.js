@@ -6,18 +6,10 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
-  chart: '<path d="M5 20v-8M12 20V5M19 20v-9"/><path d="M3 20h18"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   refresh: '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
   alert: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17.2v.1"/>',
-  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-  book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v18H6.5A2.5 2.5 0 0 1 4 19.5Z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>',
-  hospital: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/><path d="M12 8v4M10 10h4"/>',
-  heart: '<path d="M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 1 0-7.6 7.6L12 21l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z"/>',
-  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.6"/>',
-  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
-  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.1"/>',
@@ -25,11 +17,11 @@ const ICONS = {
 const icon = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
 
 const SUBJECTS = [
-  { name: "Pediatrics", short: "Pediatrics", color: "#f6c453", icon: "smile" },
-  { name: "Ophthalmology", short: "Ophthalmology", color: "#58a6ff", icon: "eye" },
-  { name: "Other Medical Subjects", short: "Other subjects", color: "#b18cff", icon: "book" },
-  { name: "Hospital Duties", short: "Hospital", color: "#ff9d5c", icon: "hospital" },
-  { name: "Personal", short: "Personal", color: "#f77fbe", icon: "heart" },
+  { name: "Pediatrics", short: "Pediatrics", color: "#b45309" },
+  { name: "Ophthalmology", short: "Ophthalmology", color: "#1d6fb8" },
+  { name: "Other Medical Subjects", short: "Other subjects", color: "#6d4aa6" },
+  { name: "Hospital Duties", short: "Hospital", color: "#0f766e" },
+  { name: "Personal", short: "Personal", color: "#be185d" },
 ];
 const SUBJECT_MAP = Object.fromEntries(SUBJECTS.map((s) => [s.name, s]));
 
@@ -69,7 +61,6 @@ const state = {
   modal: null,
   syncing: false,
   chartMetric: "tasks",
-  animateRings: true,
   lastFetch: 0,
 };
 
@@ -178,26 +169,20 @@ function renderChrome() {
   const canClick = !!s.canTrigger && !busy;
   chip.className = `sync-chip ${cls}`;
   chip.disabled = !canClick;
-  chip.title = canClick ? "Run the Notion ↔ Tasks.org sync now" : (s.error || (busy ? "Sync in progress" : "Sync trigger isn't configured"));
-  chip.setAttribute("aria-label", canClick ? `${label} — click to sync now` : label);
+  chip.title = canClick ? "Run the Notion to Tasks.org sync now" : (s.error || (busy ? "Sync in progress" : "Sync trigger isn't configured"));
+  chip.setAttribute("aria-label", canClick ? `${label}. Click to sync now` : label);
   chip.innerHTML = `<span class="sdot"></span><span class="stxt">${esc(label)}</span>${icon("refresh")}`;
 }
 
 // ---------- week view pieces ----------
-function ringHTML(label, value, target, ratio, gid) {
-  const R = 50, C = 2 * Math.PI * R;
-  const off = C * (1 - Math.max(0, Math.min(1, ratio)));
-  const pct = target > 0 ? Math.round((100 * value) / target) : 0;
-  return `<div class="ring-wrap" title="${label}: ${value} of ${target} (${pct}%)">
-    <div class="ring">
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2fe3a5"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>
-        <circle class="ring-track" cx="60" cy="60" r="${R}"/>
-        <circle class="ring-prog" cx="60" cy="60" r="${R}" stroke="url(#${gid})" data-ring data-circ="${C.toFixed(2)}" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/>
-      </svg>
-      <div class="ring-center"><b>${value}</b><span>of ${target}</span></div>
+function meterHTML(label, valueText, pct, tone = "") {
+  const w = Math.max(0, Math.min(100, pct));
+  return `<div class="meter">
+    <div class="meter-head">
+      <span class="meter-label">${label}</span>
+      <span class="meter-val">${valueText}</span>
     </div>
-    <div class="ring-label">${label}</div>
+    <div class="meter-track ${tone}" role="img" aria-label="${label}: ${valueText}, ${w}% of target"><span style="width:${w}%"></span></div>
   </div>`;
 }
 
@@ -215,7 +200,7 @@ function dayStripHTML(sel) {
     for (let k = 0; k < Math.min(pending, 3 - dots.length); k++) dots.push('<i class="ddot"></i>');
     const isToday = iso === d.today;
     const selected = state.day === iso;
-    return `<button type="button" class="day ${isToday ? "today" : ""} ${selected ? "sel" : ""}" data-action="day" data-day="${iso}" aria-pressed="${selected}" title="${fmtLong(iso)} · ${dayTasks.length} task${dayTasks.length === 1 ? "" : "s"}">
+    return `<button type="button" class="day ${isToday ? "today" : ""} ${selected ? "sel" : ""}" data-action="day" data-day="${iso}" aria-pressed="${selected}" aria-label="${fmtLong(iso)}: ${dayTasks.length} task${dayTasks.length === 1 ? "" : "s"}, ${done} done" title="${fmtLong(iso)} · ${dayTasks.length} task${dayTasks.length === 1 ? "" : "s"}">
       <span class="dow">${fmtWeekday(iso)}</span>
       <span class="dnum">${isoToDate(iso).getDate()}</span>
       <span class="ddots">${dots.join("")}</span>
@@ -324,7 +309,7 @@ function renderTaskList() {
     const expanded = state.showOverdue || !!q;
     html += `<section class="group overdue ${expanded ? "open" : ""}">
       <button type="button" class="overdue-head" data-action="toggle-overdue" aria-expanded="${expanded}">
-        <span class="group-icon">${icon("alert")}</span>
+        <span class="overdue-ic">${icon("alert")}</span>
         <span class="overdue-txt"><b>Carried over</b><small>${overdue.length} unfinished task${overdue.length === 1 ? "" : "s"} from earlier weeks</small></span>
         <span class="chev">${icon("chevron")}</span>
       </button>
@@ -340,7 +325,7 @@ function renderTaskList() {
     const pct = all.length ? Math.round((100 * done) / all.length) : 0;
     html += `<section class="group" style="--c:${s.color}">
       <header class="group-head">
-        <span class="group-icon">${icon(s.icon)}</span>
+        <span class="subject-dot" aria-hidden="true"></span>
         <h2 class="group-name">${esc(s.name)}</h2>
         <span class="group-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>
         <span class="group-count"><b>${done}</b>/${all.length}</span>
@@ -353,8 +338,8 @@ function renderTaskList() {
     if (q) html = emptyState("search", "No matches", `Nothing matches “${esc(state.search)}” in this view.`, `<button type="button" class="ghost-btn" data-action="search-clear">Clear search</button>`);
     else if (state.day) html = emptyState("calendar", "Free day", `No tasks due on ${esc(fmtLong(state.day))}.`, `<button type="button" class="ghost-btn" data-action="clear-day">Show the whole week</button>`);
     else if (state.filter === "done") html = emptyState("check", "Nothing checked off yet", `Completed tasks for Week ${sel} will show up here.`);
-    else if (state.filter === "todo") html = emptyState("spark", "All clear", "Every task in this view is done. Beautiful.");
-    else html = emptyState("spark", "A blank page", `Week ${sel} has no tasks yet. Add one and it'll show up in Tasks.org too.`, `<button type="button" class="btn-primary sm" data-action="add-open">${icon("plus")} New task</button>`);
+    else if (state.filter === "todo") html = emptyState("check", "All clear", "Every task in this view is done.");
+    else html = emptyState("plus", "No tasks yet", `Week ${sel} has no tasks yet. Add one and it will appear in Tasks.org too.`, `<button type="button" class="btn-primary sm" data-action="add-open">${icon("plus")} New task</button>`);
   }
   return html;
 }
@@ -397,12 +382,6 @@ function renderRail(wi) {
   return `<div class="card rail-card">
       <div class="card-head"><div><h3>Subject focus</h3><p class="card-sub">Week ${wi.n} · tasks completed</p></div></div>
       <div class="rail-rows">${rows}</div>
-    </div>
-    <div class="card rail-card">
-      <div class="card-head"><div><h3>Week targets</h3><p class="card-sub">Yours to adjust in Progress</p></div></div>
-      <div class="target-stat"><span>${icon("target")}</span><div><b>${wi.done} / ${wi.targetTasks}</b><small>tasks done</small></div></div>
-      <div class="target-stat"><span>${icon("clock")}</span><div><b>${wi.mins} / ${wi.targetMin}</b><small>minutes logged</small></div></div>
-      <button type="button" class="ghost-btn wide" data-action="tab" data-tabval="progress">View weekly progress ${icon("arrow")}</button>
     </div>`;
 }
 
@@ -417,38 +396,32 @@ function renderWeekView() {
   const bounds = weekBounds(sel);
   const daysLeft = Math.max(0, 6 - Math.max(0, dayDiff(bounds.start, d.today)));
 
-  let heroTitle, heroSub;
+  let stateLabel, heroSub;
   if (isCurrent) {
-    const hr = d.cairoHour ?? 9;
-    const word = hr < 12 ? "morning" : hr < 17 ? "afternoon" : "evening";
-    heroTitle = `Good <span class="grad">${word}</span>.`;
-    if (wi.targetTasks > 0 && wi.done >= wi.targetTasks) heroSub = `Week ${sel} target cleared — ${wi.done} of ${wi.targetTasks} tasks done. Outstanding.`;
-    else if (wi.done > 0) heroSub = `${wi.done} of ${wi.targetTasks} tasks done${wi.mins > 0 ? ` · ${fmtMin(wi.mins)} logged` : ""} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left this week.`;
-    else heroSub = `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in Week ${sel}. ${wi.totalTasks} task${wi.totalTasks === 1 ? "" : "s"} on your board — pick one and begin.`;
+    stateLabel = "Current week";
+    heroSub = `${fmtRange(bounds.start, bounds.end)} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left · ${wi.totalTasks} task${wi.totalTasks === 1 ? "" : "s"} assigned`;
   } else if (sel < d.currentWeek) {
-    heroTitle = `Week ${sel} <span class="grad">recap</span>.`;
-    heroSub = `${fmtRange(bounds.start, bounds.end)} · ${wi.done} of ${wi.targetTasks} tasks done · ${fmtMin(wi.mins)} logged.`;
+    stateLabel = "Past week";
+    heroSub = `${fmtRange(bounds.start, bounds.end)} · ${wi.totalTasks} task${wi.totalTasks === 1 ? "" : "s"} assigned · ${wi.done} of ${wi.targetTasks} done`;
   } else {
-    heroTitle = `Week ${sel} <span class="grad">ahead</span>.`;
-    heroSub = `${fmtRange(bounds.start, bounds.end)} · ${wi.totalTasks} task${wi.totalTasks === 1 ? "" : "s"} planned · target ${wi.targetTasks} tasks.`;
+    stateLabel = "Upcoming week";
+    heroSub = `${fmtRange(bounds.start, bounds.end)} · ${wi.totalTasks} task${wi.totalTasks === 1 ? "" : "s"} assigned · target ${wi.targetTasks} tasks`;
   }
-
-  const ringT = wi.targetTasks > 0 ? Math.min(1, wi.done / wi.targetTasks) : 0;
-  const ringM = wi.targetMin > 0 ? Math.min(1, wi.mins / wi.targetMin) : 0;
+  const p = weekPercents(wi);
 
   return `<section class="hero">
       <div class="hero-top">
         <div class="hero-copy">
-          <div class="eyebrow">
-            <span class="pulse"></span> Week ${sel} <span class="sep">·</span> ${fmtRange(bounds.start, bounds.end)}
-            ${isCurrent ? '<span class="badge-live">this week</span>' : '<button type="button" class="link-btn" data-action="goto-current">↩ back to this week</button>'}
+          <div class="hero-title-row">
+            <h1>Week ${sel}</h1>
+            <span class="week-state">${stateLabel}</span>
+            ${!isCurrent ? `<button type="button" class="link-btn" data-action="goto-current">Back to current week</button>` : ""}
           </div>
-          <h1>${heroTitle}</h1>
           <p class="hero-sub">${esc(heroSub)}</p>
         </div>
-        <div class="rings">
-          ${ringHTML("Tasks", wi.done, wi.targetTasks, ringT, "gT")}
-          ${ringHTML("Minutes", wi.mins, wi.targetMin, ringM, "gM")}
+        <div class="meters">
+          ${meterHTML("Tasks done", `${wi.done} / ${wi.targetTasks} target`, p.tasks)}
+          ${meterHTML("Minutes logged", `${fmtMin(wi.mins)} / ${fmtMin(wi.targetMin)} target`, p.mins, "teal")}
         </div>
       </div>
       <div class="days" role="group" aria-label="Days of the week">${dayStripHTML(sel)}</div>
@@ -459,8 +432,7 @@ function renderWeekView() {
         <div id="task-list">${renderTaskList()}</div>
       </div>
       <aside class="rail">${renderRail(wi)}</aside>
-    </div>
-    <button type="button" class="fab" data-action="add-open" aria-label="New task">${icon("plus")}<span>New task</span></button>`;
+    </div>`;
 }
 
 function renderSkeleton() {
@@ -504,7 +476,7 @@ function renderChart(weeks) {
   const metric = state.chartMetric;
   const valOf = (w) => (metric === "tasks" ? w.done : w.mins);
   const tgtOf = (w) => (metric === "tasks" ? w.targetTasks : w.targetMin);
-  const max = Math.max(1, ...weeks.map(valOf), ...weeks.map(tgtOf));
+  const max = Math.max(1, ...weeks.map(valOf), ...weeks.map(tgtOf)) * 1.15;
   const cols = weeks.map((w) => {
     const v = valOf(w), t = tgtOf(w);
     const pct = Math.min(100, (100 * v) / max);
@@ -513,18 +485,18 @@ function renderChart(weeks) {
     const valText = metric === "tasks" ? String(v) : compactMin(v);
     const tip = `Week ${w.n}: ${metric === "tasks" ? `${v} of ${t} tasks` : `${fmtMin(v)} of ${fmtMin(t)}`} (${fmtRange(w.start, w.end)})`;
     const active = w.n === state.data.currentWeek;
-    return `<button type="button" class="chart-col ${active ? "active" : ""}" data-action="week-open" data-week="${w.n}" title="${esc(tip)}" aria-label="${esc(tip)} — open week">
+    return `<button type="button" class="chart-col ${active ? "active" : ""}" data-action="week-open" data-week="${w.n}" title="${esc(tip)}" aria-label="${esc(tip)}. Open week">
       <span class="chart-track">
         ${tPct != null ? `<span class="chart-target" style="bottom:${tPct.toFixed(1)}%"></span>` : ""}
         ${v > 0 ? `<span class="chart-fill" style="height:calc(${fillPct.toFixed(1)}% - 4px)"></span>` : ""}
-        <span class="chart-val ${v > 0 ? "" : "zero"}" style="bottom:${v > 0 ? `calc(${pct.toFixed(1)}% + 4px)` : "2px"}">${valText}</span>
+        <span class="chart-val ${v > 0 ? "" : "zero"}" style="bottom:${v > 0 ? `calc(${pct.toFixed(1)}% + 4px)` : "3px"}">${valText}</span>
       </span>
       <span class="chart-lab">W${w.n}</span>
     </button>`;
   }).join("");
-  return `<div class="chart-cols" role="group" aria-label="Weekly ${metric} chart">${cols}</div>
+  return `<div class="chart-cols" data-metric="${metric}" role="group" aria-label="Weekly ${metric} chart">${cols}</div>
     <div class="chart-legend">
-      <span><i class="lg-dot"></i> ${metric === "tasks" ? "Tasks done" : "Minutes logged"}</span>
+      <span><i class="lg-dot ${metric}"></i> ${metric === "tasks" ? "Tasks done" : "Minutes logged"}</span>
       <span><i class="lg-tick"></i> Target</span>
       <span class="spacer"></span>
       <div class="seg small" role="tablist" aria-label="Chart metric">
@@ -543,7 +515,7 @@ function renderWeekCard(w, currentWeek) {
     <div class="wc-head">
       <div class="wc-title">
         <h4>Week ${w.n}</h4>
-        ${isCurrent ? '<span class="badge-live">current</span>' : ""}
+        ${isCurrent ? '<span class="current-tag">Current</span>' : ""}
         <span class="wc-range">${fmtRange(w.start, w.end)}</span>
       </div>
       <button type="button" class="link-btn" data-action="week-open" data-week="${w.n}">Open ${icon("arrow")}</button>
@@ -571,7 +543,7 @@ function renderWeekCard(w, currentWeek) {
       <label class="t-input">${icon("clock")} Minutes
         <input type="number" inputmode="numeric" min="0" max="100000" step="10" value="${w.targetMin}" data-target="minutes" data-stat-id="${w.statId || ""}" ${dis} aria-label="Week ${w.n} minutes target">
       </label>
-      <span class="wc-hint">${hasStat ? "Auto-saves to Notion" : "Stats row appears after next sync"}</span>
+      <span class="wc-hint">${hasStat ? "Auto-saved" : "Available after next sync"}</span>
     </div>
   </article>`;
 }
@@ -582,7 +554,6 @@ function renderProgressView() {
   const current = weeks.find((w) => w.n === d.currentWeek) || weeks[weeks.length - 1];
   const p = weekPercents(current);
   const totalDone = d.tasks.filter((t) => t.status === "Done").length;
-  const totalMins = d.tasks.filter((t) => t.status === "Done").reduce((s, t) => s + (Number(t.time) || 0), 0);
   const bounds = weekBounds(current.n);
   const daysLeft = Math.max(0, 6 - Math.max(0, dayDiff(bounds.start, d.today)));
   // Current week first, then past weeks (newest first), then future weeks (soonest first)
@@ -596,29 +567,26 @@ function renderProgressView() {
   return `<div class="page-head">
       <div>
         <h2>Progress</h2>
-        <p>Week ${d.currentWeek} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left · every number comes straight from your Notion stats.</p>
+        <p>Week ${d.currentWeek} · ${daysLeft} day${daysLeft === 1 ? "" : "s"} left</p>
       </div>
       <button type="button" class="btn-primary sm add-inline" data-action="add-open">${icon("plus")} New task</button>
     </div>
     <div class="stack">
       <div class="stat-grid">
         <div class="stat-card">
-          <div class="stat-ic">${icon("check")}</div>
           <div class="stat-val">${current.done}<small> / ${current.targetTasks}</small></div>
           <div class="stat-lab">Tasks done · Week ${current.n}</div>
           <div class="stat-sub">${p.tasks}% of the weekly target</div>
         </div>
         <div class="stat-card">
-          <div class="stat-ic cy">${icon("clock")}</div>
           <div class="stat-val">${compactMin(current.mins)}<small> / ${compactMin(current.targetMin)}</small></div>
           <div class="stat-lab">Time logged · Week ${current.n}</div>
           <div class="stat-sub">${p.mins}% of the minutes target</div>
         </div>
         <div class="stat-card">
-          <div class="stat-ic pu">${icon("chart")}</div>
           <div class="stat-val">${totalDone}<small> / ${d.tasks.length}</small></div>
           <div class="stat-lab">Planner completed</div>
-          <div class="stat-sub">${fmtMin(totalMins)} logged all-time · ${weeks.length} week${weeks.length === 1 ? "" : "s"}</div>
+          <div class="stat-sub">Across ${weeks.length} week${weeks.length === 1 ? "" : "s"}</div>
         </div>
       </div>
 
@@ -626,7 +594,7 @@ function renderProgressView() {
         <div class="card-head">
           <div>
             <h3>Weekly trend</h3>
-            <p class="card-sub">${state.chartMetric === "tasks" ? "Tasks completed per week" : "Minutes logged on completed tasks"} vs. target</p>
+            <p class="card-sub">${state.chartMetric === "tasks" ? "Tasks completed per week" : "Minutes logged on completed tasks"} against target</p>
           </div>
         </div>
         ${renderChart(weeks)}
@@ -636,7 +604,7 @@ function renderProgressView() {
         <div class="card-head">
           <div>
             <h3>Week by week</h3>
-            <p class="card-sub">Edit targets inline — they save to the Weekly Stats database</p>
+            <p class="card-sub">Target changes save automatically</p>
           </div>
         </div>
         <div class="weeks-list" style="margin-top:16px">
@@ -646,7 +614,7 @@ function renderProgressView() {
 
       <div class="note-card">
         ${icon("info")}
-        <div><b>How this stays in sync.</b> Checking a task here updates Notion; the sync engine mirrors it to Tasks.org within ~5 minutes. Minutes count toward a week only when that task is marked done. Weeks run Saturday → Friday (Africa/Cairo), and the next week's tasks spawn automatically every Saturday.</div>
+        <div><b>Sync and scoring.</b> Checking a task updates Notion, and the sync engine mirrors it to Tasks.org within about 5 minutes. Minutes count toward a week only when that task is done. Weeks run Saturday to Friday (Africa/Cairo), and the next week's tasks spawn every Saturday.</div>
       </div>
     </div>`;
 }
@@ -656,19 +624,18 @@ function modalHTML() {
   const draft = state.draft;
   const subjChoices = SUBJECTS.map((s) => {
     const active = draft.subject === s.name;
-    return `<button type="button" class="choice ${active ? "active" : ""}" style="--c:${s.color}" data-action="choose" data-group="subject" data-value="${esc(s.name)}" aria-pressed="${active}">${icon(s.icon)}${esc(s.short)}</button>`;
+    return `<button type="button" class="choice ${active ? "active" : ""}" style="--c:${s.color}" data-action="choose" data-group="subject" data-value="${esc(s.name)}" aria-pressed="${active}"><span class="subject-dot" aria-hidden="true"></span>${esc(s.short)}</button>`;
   }).join("");
   const prioChoices = [["", "None"], ["High", "High"], ["Medium", "Medium"], ["Low", "Low"]].map(([v, l]) => {
     const active = (draft.priority || "") === v;
-    return `<button type="button" class="choice prio ${v.toLowerCase()} ${active ? "active" : ""}" ${v ? "" : 'style="--c:#8ea2c4"'} data-action="choose" data-group="priority" data-value="${v}" aria-pressed="${active}">${v ? '<span class="prio-dot"></span>' : ""}${l}</button>`;
+    return `<button type="button" class="choice prio ${v.toLowerCase()} ${active ? "active" : ""}" ${v ? "" : 'style="--c:#6b7a8c"'} data-action="choose" data-group="priority" data-value="${v}" aria-pressed="${active}">${v ? '<span class="prio-dot"></span>' : ""}${l}</button>`;
   }).join("");
   return `<div class="modal-backdrop" data-action="modal-backdrop">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-grab" aria-hidden="true"></div>
       <div class="modal-head">
         <div>
           <h3 id="modalTitle">New task</h3>
-          <p>Saved to Notion, then mirrored to Tasks.org automatically.</p>
+          <p>Saved to Notion, then mirrored to Tasks.org.</p>
         </div>
         <button type="button" class="icon-btn" data-action="modal-close" aria-label="Close">${icon("x")}</button>
       </div>
@@ -686,7 +653,7 @@ function modalHTML() {
             <span class="field-label">Due date</span>
             <input name="due" type="date" value="${esc(draft.due)}" required>
           </label>
-          <div class="field">
+          <div class="field field-priority">
             <span class="field-label">Priority <small>optional</small></span>
             <div class="choices" data-group="priority">${prioChoices}</div>
           </div>
@@ -696,7 +663,6 @@ function modalHTML() {
           <button type="button" class="ghost-btn" data-action="modal-close">Cancel</button>
           <button type="submit" class="btn-primary">${icon("plus")} Add task</button>
         </div>
-        <p class="form-hint">${icon("info")} Appears in Tasks.org after the next sync (triggered right away).</p>
       </form>
     </div>
   </div>`;
@@ -764,7 +730,7 @@ async function submitAdd(form) {
     state.search = "";
     state.timeEdit = null;
     render();
-    toast("Task added — syncing to Tasks.org…");
+    toast("Task added. Syncing to Tasks.org…", "info");
     api("POST", "/api/sync")
       .then(() => { setTimeout(() => load(true), 5000); setTimeout(() => load(true), 16000); })
       .catch(() => { /* the 5-minute cron will pick it up */ });
@@ -792,7 +758,7 @@ async function toggleTask(id) {
     Object.assign(t, task);
     delete t.saving;
     render();
-    if (nextStatus === "Done") toast(`Done — “${shortName(t.name)}”`);
+    if (nextStatus === "Done") toast(`Done: ${shortName(t.name)}`);
   } catch (err) {
     Object.assign(t, prev);
     delete t.saving;
@@ -1063,7 +1029,7 @@ async function load(silent = false) {
     renderChrome();
     try {
       await api("POST", "/api/sync");
-      toast("Sync triggered — Tasks.org updates in a few seconds.", "info");
+      toast("Sync triggered. Tasks.org updates in a few seconds.", "info");
       setTimeout(() => { state.syncing = false; load(true); }, 7000);
       setTimeout(() => { if (!state.modal) load(true); }, 18000);
     } catch (err) {
