@@ -585,7 +585,13 @@ function renderProgressView() {
   const totalMins = d.tasks.filter((t) => t.status === "Done").reduce((s, t) => s + (Number(t.time) || 0), 0);
   const bounds = weekBounds(current.n);
   const daysLeft = Math.max(0, 6 - Math.max(0, dayDiff(bounds.start, d.today)));
-  const reversed = [...weeks].reverse();
+  // Current week first, then past weeks (newest first), then future weeks (soonest first)
+  const curN = d.currentWeek;
+  const weekOrder = [
+    ...weeks.filter((w) => w.n === curN),
+    ...weeks.filter((w) => w.n < curN).sort((a, b) => b.n - a.n),
+    ...weeks.filter((w) => w.n > curN).sort((a, b) => a.n - b.n),
+  ];
 
   return `<div class="page-head">
       <div>
@@ -634,7 +640,7 @@ function renderProgressView() {
           </div>
         </div>
         <div class="weeks-list" style="margin-top:16px">
-          ${reversed.map((w) => renderWeekCard(w, d.currentWeek)).join("")}
+          ${weekOrder.map((w) => renderWeekCard(w, d.currentWeek)).join("")}
         </div>
       </section>
 
