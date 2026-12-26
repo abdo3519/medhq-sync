@@ -1,0 +1,22 @@
+{
+  "notionToken": "ntn_xxx",
+  "plannerDb": "429293f7-0187-817e-87fa-c165ce8b1038",
+  "statsDb": "42b293f7-0187-8126-841e-d0d37dedf625",
+  "week1Start": "2026-11-28",
+  "targetTasks": 15,
+  "targetMin": 600,
+  "host": "127.0.0.1",
+  "port": 8787,
+  "github": {
+    "token": "gho_xxx",
+    "repo": "abdo3519/medhq-sync",
+    "workflow": "medhq-sync.yml",
+    "ref": "main"
+  },
+  "nextcloud": {
+    "baseUrl": "https://your.nextcloud.example",
+    "loginUser": "your-login",
+    "appPassword": "your-app-password",
+    "davUser": "your-dav-user"
+  }
+}

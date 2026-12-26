@@ -9,6 +9,7 @@ Two-way sync between a **Notion task database** and **Nextcloud Tasks** (CalDAV 
 - 📅 **Weekly cycle** — weeks run Sat→Fri; on Saturday 00:00 the engine spawns the new week's task set automatically and stamps every task with its week number
 - 📊 **Weekly stats** — tasks done + minutes logged per week, with editable targets and a Progress % meter
 - ⏱ **Time tracking** — a `Time (min)` field per task, rolled up into weekly totals
+- 💻 **Web dashboard** — a zero-dependency local UI ([`medhq-ui/`](medhq-ui/README.md)) for your phone and laptop: week view, day strip, subject groups, one-tap done, time chips, progress chart and inline-editable targets
 
 Runs every 5 minutes on GitHub Actions (free for public repos), fully headless — no phone, server, or app required.
 
@@ -16,7 +17,22 @@ Runs every 5 minutes on GitHub Actions (free for public repos), fully headless �
 
 - `sync.js` — the engine (Node 18+, zero dependencies)
 - `.github/workflows/medhq-sync.yml` — the scheduler
+- `medhq-ui/` — optional local web dashboard (Node 18+, zero dependencies)
 - Runtime state — `state.json` in your Nextcloud WebDAV (survives restarts, no git noise)
+
+## Web dashboard
+
+<p>
+  <img src="medhq-ui/docs/screenshot-mobile.png" width="240" alt="MedHQ UI on mobile — This week">
+  <img src="medhq-ui/docs/screenshot-progress.png" width="620" alt="MedHQ UI on desktop — Progress">
+</p>
+
+```bash
+cd medhq-ui
+node server.js   # ➜ http://127.0.0.1:8787
+```
+
+Configure it once in `~/.config/opencode/medhq-ui.json` (chmod 600) — credentials stay server-side and never enter this repo. Full guide: **[medhq-ui/README.md](medhq-ui/README.md)**.
 
 ## Setup
 

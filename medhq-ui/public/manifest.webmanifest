@@ -1,0 +1,12 @@
+{
+  "name": "medhq-study-os",
+  "short_name": "MedHQ",
+  "description": "MedHQ — study planner, weekly targets and time tracking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070d19",
+  "theme_color": "#070d19",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

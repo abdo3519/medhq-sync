@@ -92,6 +92,21 @@ CREATE TABLE (
 | Notion `400 Invalid request URL` | Wrong database ID in `NOTION_DB`/`STATS_DB` | Copy the ID from the database URL |
 | Tasks duplicated on reset | Manual tasks dated outside the Sat–Fri week grid | Align manual task dates to the week grid; delete strays on both sides |
 
+## Local dashboard UI (optional)
+
+`medhq-ui/` is a zero-dependency Node dashboard that talks to Notion server-side and can trigger the sync workflow on demand, with no extra GitHub secrets required.
+
+Create `~/.config/opencode/medhq-ui.json` (chmod 600) from `medhq-ui/config.example.json`, or export the variables listed in `medhq-ui/.env.example` (the server does not auto-load `.env` files). Then:
+
+```bash
+cd medhq-ui && node server.js   # ➜ http://127.0.0.1:8787
+```
+
+- Config file: `~/.config/opencode/medhq-ui.json` (chmod 600) with `notionToken`, `plannerDb`, `statsDb`, `week1Start`, optional `github { token, repo, workflow, ref }` and optional `nextcloud` fallback. Env vars (`NOTION_TOKEN`, `NOTION_DB`, `STATS_DB`, `GH_TOKEN`, `GH_REPO`, …) override it.
+- Binds to `127.0.0.1:8787` only; the browser never receives a token.
+- The UI writes to Notion only (tasks: name/status/time/subject/priority/due; stats: targets). The Actions engine mirrors those changes to Nextcloud within ~5 minutes, and the header **Sync now** button can dispatch a run immediately.
+- Details, API and security notes: [`medhq-ui/README.md`](medhq-ui/README.md).
+
 ## Manual run
 
 Actions tab → **medhq-sync** → **Run workflow**. Or `gh workflow run medhq-sync.yml`.
